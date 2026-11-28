@@ -6,10 +6,8 @@ using Polly;
 using Polly.Extensions.Http;
 using RateLimiter;
 using System.Net;
-using System.Net.Sockets;
 using TBotPlatform.Common.Contexts;
 using TBotPlatform.Common.Handlers;
-using TBotPlatform.Common.Socks5;
 using TBotPlatform.Contracts.Abstractions.Contexts;
 using TBotPlatform.Contracts.Bots.Config;
 using TBotPlatform.Contracts.Bots.Constant;
@@ -35,16 +33,6 @@ internal partial class BotBuilder
 
         var httpBuilder = serviceCollection.AddHttpClient(botSetting.BotName);
 
-        if (botSetting.Proxy.IsNotNull())
-        {
-            httpBuilder.ConfigurePrimaryHttpMessageHandler(
-                () => new SocketsHttpHandler
-                {
-                    ConnectCallback = (context, cancellationToken) =>
-                        Socks5Client.ConnectAsync(context, botSetting.Proxy!, cancellationToken),
-                });
-        }
-
         if (HttpClient.IsNotNull())
         {
             httpBuilder.ConfigureHttpClient(HttpClient!);
@@ -60,19 +48,64 @@ internal partial class BotBuilder
             var log = z.GetRequiredKeyedService<ITelegramContextLog>(botSetting.BotName);
             var mgr = z.GetRequiredService<RecyclableMemoryStreamManager>();
 
-            return new(httpClientFactory.CreateClient(botSetting.BotName), botSetting, log, mgr);
+            return new(
+                httpClientFactory.CreateClient(botSetting.BotName),
+                botSetting,
+                log,
+                z.GetRequiredService<ILogger<TelegramContext>>(),
+                mgr
+                );
         });
     }
 
-    private static AsyncPolicy<HttpResponseMessage> GetRetryPolicy(TBotSettingHttpPolicy httpPolicy)
-        => HttpPolicyExtensions
-          .HandleTransientHttpError()
-          .OrResult(response => IsRetryableStatusCode(httpPolicy, response))
+    /// <summary>
+    /// Retry policy of the bot's HttpClient: transport errors, 408 and 5xx are transient, plus the
+    /// statuses explicitly configured in <see cref="TBotSettingHttpPolicy.BadStatuses"/>; 429 is left
+    /// to TelegramBotClient itself, and a CDN-502 produced by a file download is never repeated
+    /// (REQ-TB-36/REQ-TB-30, P2-4).
+    /// </summary>
+    /// <remarks>
+    /// Visible to the test project so the CDN-502 unit tests exercise the real policy instead of a copy.
+    /// The transient part reproduces <c>HttpPolicyExtensions.HandleTransientHttpError()</c>
+    /// (HttpRequestException + 408 + 5xx) with the CDN-502 exclusion added; no Polly timeout policy is
+    /// part of this pipeline, so no <c>TimeoutRejectedException</c> can reach the builder.
+    /// </remarks>
+    internal static AsyncPolicy<HttpResponseMessage> GetRetryPolicy(TBotSettingHttpPolicy httpPolicy)
+        => Policy
+          .Handle<HttpRequestException>()
+          .OrResult<HttpResponseMessage>(response => IsTransientGatewayFailure(httpPolicy, response))
           .WaitAndRetryAsync(
                httpPolicy.RetryCount,
                (attempt, response, _) => GetRetryDelay(httpPolicy, attempt, response),
                (_, _, _, _) => Task.CompletedTask
                );
+
+    /// <summary>
+    /// Whether a response is worth retrying: transport-level 408/5xx failures and the explicitly
+    /// configured <see cref="TBotSettingHttpPolicy.BadStatuses"/>, except a CDN-502 from a file
+    /// download, which is deterministic and cannot succeed on a repeat (REQ-TB-36/REQ-TB-30).
+    /// </summary>
+    private static bool IsTransientGatewayFailure(TBotSettingHttpPolicy httpPolicy, HttpResponseMessage response)
+    {
+        if (IsCdnNotSupported(response))
+        {
+            return false;
+        }
+
+        var status = (int)response.StatusCode;
+
+        return status == (int)HttpStatusCode.RequestTimeout
+               || status is >= 500 and <= 599
+               || IsRetryableStatusCode(httpPolicy, response);
+    }
+
+    /// <summary>
+    /// The marker set by <see cref="TelegramHttpHandler"/> on a 502 file-download response whose body
+    /// names the CDN: the gateway cannot stream CDN files yet, so repeating the request is pointless.
+    /// </summary>
+    private static bool IsCdnNotSupported(HttpResponseMessage response)
+        => response.Headers.TryGetValues(TelegramHttpHandler.NonRetryableHeader, out var values)
+           && values.Contains(TelegramHttpHandler.NonRetryableCdnValue, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
     /// Delay for one Polly retry. Respects a server-provided <c>Retry-After</c> header verbatim;

@@ -11,18 +11,18 @@ public abstract class BaseState(IFusionCache cacheService)
     protected string StateName
         => GetType().Name;
 
-    protected virtual async Task<T> GetValueStateOrNullFromCache<T>(int userId)
+    protected virtual async Task<T> GetValueStateOrNullFromCache<T>(int userId, CancellationToken cancellationToken)
     {
         CacheServiceCheck();
 
-        var result = await CacheService.GetValueFromCollection<BaseStateInCache<T>>(GetCacheCollectionName(userId), GetCacheKeyName());
+        var result = await CacheService.GetValueFromCollection<BaseStateInCache<T>>(GetCacheCollectionName(userId), GetCacheKeyName(), cancellationToken: cancellationToken);
 
         return result.IsSuccess
             ? result.Value.Value
             : default!;
     }
 
-    protected virtual Task AddValueStateInCache<T>(int userId, T value)
+    protected virtual Task AddValueStateInCache<T>(int userId, T value, CancellationToken cancellationToken)
     {
         CacheServiceCheck();
 
@@ -32,21 +32,21 @@ public abstract class BaseState(IFusionCache cacheService)
             Key = GetCacheKeyName(),
         };
 
-        return CacheService.AddValueToCollection(GetCacheCollectionName(userId), data);
+        return CacheService.AddValueToCollection(GetCacheCollectionName(userId), data, cancellationToken: cancellationToken);
     }
 
-    protected virtual Task RemoveValueStateInCache(int userId)
+    protected virtual Task RemoveValueStateInCache(int userId, CancellationToken cancellationToken)
     {
         CacheServiceCheck();
 
-        return CacheService.RemoveValueFromCollection(GetCacheCollectionName(userId), GetCacheKeyName());
+        return CacheService.RemoveValueFromCollection(GetCacheCollectionName(userId), GetCacheKeyName(), cancellationToken: cancellationToken);
     }
 
-    protected virtual Task RemoveValuesInCache(int userId)
+    protected virtual Task RemoveValuesInCache(int userId, CancellationToken cancellationToken)
     {
         CacheServiceCheck();
 
-        return CacheService.RemoveCollection(GetCacheCollectionName(userId));
+        return CacheService.RemoveCollection(GetCacheCollectionName(userId), cancellationToken: cancellationToken);
     }
 
     private void CacheServiceCheck()

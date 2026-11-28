@@ -12,10 +12,9 @@ internal sealed class InfoState : BaseStateHandler<EchoUser>
     public override Task Handle(IStateContext context, EchoUser user, CancellationToken cancellationToken)
         => context.SendOrUpdateTextMessage(
             "Выберите ответ:",
-            new InlineMarkupList
-            {
+            [
                 new InlineMarkupState("Да", nameof(InlineYesState)),
                 new InlineMarkupState("Нет", nameof(InlineNoState)),
-            },
+            ],
             cancellationToken);
 }

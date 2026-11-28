@@ -367,3 +367,6 @@ CHANGELOG.MD
 
 # Локальные замеры покрытия (dotnet test --collect:"XPlat Code Coverage" --results-directory .coverage-*)
 .coverage*/
+
+# Состояние AgentTeams (DSH): описания задач и inbox могут содержать живые учётные данные
+.agent-teams/

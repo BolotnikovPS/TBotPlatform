@@ -37,6 +37,7 @@ internal partial class StateContext
     {
         ChatIdValidOrThrow();
         MediaGroupValidOrThrow(mediaDatas);
+        UploadSizeValidOrThrow(mediaDatas);
 
         var streams = new List<Stream>(mediaDatas.Count);
 

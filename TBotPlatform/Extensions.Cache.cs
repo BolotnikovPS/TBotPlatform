@@ -14,7 +14,7 @@ public static partial class Extensions
         this IFusionCache fusionCache,
         string collection,
         IKeyInCache value,
-        CancellationToken cancellationToken = default
+        CancellationToken cancellationToken
         )
     {
         try
@@ -41,7 +41,7 @@ public static partial class Extensions
         this IFusionCache fusionCache,
         string collection,
         string key,
-        CancellationToken cancellationToken = default
+        CancellationToken cancellationToken
         )
         where T : IKeyInCache
     {
@@ -68,7 +68,7 @@ public static partial class Extensions
         this IFusionCache fusionCache,
         string collection,
         string key,
-        CancellationToken cancellationToken = default
+        CancellationToken cancellationToken
         )
     {
         try
@@ -92,7 +92,7 @@ public static partial class Extensions
     public static async Task<IResult> RemoveCollection(
         this IFusionCache fusionCache,
         string collection,
-        CancellationToken cancellationToken = default
+        CancellationToken cancellationToken
         )
     {
         try
@@ -116,7 +116,7 @@ public static partial class Extensions
     public static async Task<IResult<T>> GetValue<T>(
         this IFusionCache fusionCache,
         string key,
-        CancellationToken cancellationToken = default
+        CancellationToken cancellationToken
         )
         where T : IKeyInCache
     {
@@ -131,7 +131,7 @@ public static partial class Extensions
         this IFusionCache fusionCache,
         IKeyInCache value,
         TimeSpan expiryTime,
-        CancellationToken cancellationToken = default
+        CancellationToken cancellationToken
         )
     {
         try
@@ -153,7 +153,7 @@ public static partial class Extensions
     public static async Task<IResult> SetValue(
         this IFusionCache fusionCache,
         IKeyInCache value,
-        CancellationToken cancellationToken = default
+        CancellationToken cancellationToken
         )
     {
         try
@@ -175,7 +175,7 @@ public static partial class Extensions
     public static async Task<IResult> RemoveValue(
         this IFusionCache fusionCache,
         string key,
-        CancellationToken cancellationToken = default
+        CancellationToken cancellationToken
         )
     {
         try
@@ -197,7 +197,7 @@ public static partial class Extensions
     public static async Task<IResult<bool>> KeyExists(
         this IFusionCache fusionCache,
         string key,
-        CancellationToken cancellationToken = default
+        CancellationToken cancellationToken
         )
     {
         try

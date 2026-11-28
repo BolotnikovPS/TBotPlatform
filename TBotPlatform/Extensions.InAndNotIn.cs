@@ -73,9 +73,7 @@ public static partial class Extensions
     /// <param name="value"></param>
     /// <returns>bool</returns>
     public static bool In(this int input, params int[] value)
-    {
-        return value.Length != 0 && value.Any(z => z == input);
-    }
+        => value.Length != 0 && value.Any(z => z == input);
 
     /// <summary>
     /// Checks that input is not in value, ignoring case
@@ -92,9 +90,7 @@ public static partial class Extensions
     /// <param name="value"></param>
     /// <returns>bool</returns>
     public static bool In(this long input, params long[] value)
-    {
-        return value.Length != 0 && value.Any(z => z == input);
-    }
+        => value.Length != 0 && value.Any(z => z == input);
 
     /// <summary>
     /// Checks that input is not in value, ignoring case

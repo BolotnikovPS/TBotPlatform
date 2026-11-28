@@ -11,7 +11,7 @@ namespace TBotPlatform.Common.Queues;
 internal class DelayQueue : IDelayQueue
 {
     private readonly List<DelayQueueItem> _items = [];
-    private readonly object _lock = new();
+    private readonly Lock _lock = new();
     private TaskCompletionSource _signal = CreateSignal();
 
     public IResult Enqueue(string botName, long chatId, TimeSpan delay, Func<IStateContextMinimal, Task<Message>> item)

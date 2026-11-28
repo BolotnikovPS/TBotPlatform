@@ -15,7 +15,7 @@ internal partial class StateFactory
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        var values = await cache.GetValueFromCollection<UserStateInCache>(CacheCollectionKeyName(botName), chatId.ToString());
+        var values = await cache.GetValueFromCollection<UserStateInCache>(CacheCollectionKeyName(botName), chatId.ToString(), cancellationToken: cancellationToken);
 
         if (!values.IsSuccess)
         {
@@ -40,21 +40,21 @@ internal partial class StateFactory
             StatesTypeName = statesInMemoryOrEmpty,
         };
 
-        await cache.AddValueToCollection(CacheCollectionKeyName(botName), values);
+        await cache.AddValueToCollection(CacheCollectionKeyName(botName), values, cancellationToken: cancellationToken);
     }
 
     private Task<IResult<UserBindStateInCache>> GetBindStateName(string botName, long chatId, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        return cache.GetValueFromCollection<UserBindStateInCache>(CacheBindCollectionKeyName(botName), chatId.ToString());
+        return cache.GetValueFromCollection<UserBindStateInCache>(CacheBindCollectionKeyName(botName), chatId.ToString(), cancellationToken: cancellationToken);
     }
 
     private async Task AddBindState(string botName, long chatId, string statesTypeName, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        var value = await cache.GetValueFromCollection<UserBindStateInCache>(CacheBindCollectionKeyName(botName), chatId.ToString());
+        var value = await cache.GetValueFromCollection<UserBindStateInCache>(CacheBindCollectionKeyName(botName), chatId.ToString(), cancellationToken: cancellationToken);
 
         if (value.IsSuccess)
         {
@@ -67,13 +67,13 @@ internal partial class StateFactory
             StatesTypeName = statesTypeName,
         };
 
-        await cache.AddValueToCollection(CacheBindCollectionKeyName(botName), cacheValue);
+        await cache.AddValueToCollection(CacheBindCollectionKeyName(botName), cacheValue, cancellationToken: cancellationToken);
     }
 
     private Task<IResult> RemoveBindState(string botName, long chatId, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        return cache.RemoveValueFromCollection(CacheBindCollectionKeyName(botName), chatId.ToString());
+        return cache.RemoveValueFromCollection(CacheBindCollectionKeyName(botName), chatId.ToString(), cancellationToken: cancellationToken);
     }
 }

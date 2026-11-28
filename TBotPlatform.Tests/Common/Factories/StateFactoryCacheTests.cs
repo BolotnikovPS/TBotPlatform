@@ -266,7 +266,7 @@ public class StateFactoryCacheTests
 
     private async Task<List<string>> GetCachedStates()
     {
-        var cached = await FusionCache.GetValueFromCollection<UserStateInCache>($"{BotName}_UserStates", ChatIdValue.ToString());
+        var cached = await FusionCache.GetValueFromCollection<UserStateInCache>($"{BotName}_UserStates", ChatIdValue.ToString(), CancellationToken.None);
 
         return cached.IsSuccess ? cached.Value.StatesTypeName : [];
     }

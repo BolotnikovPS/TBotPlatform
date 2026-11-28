@@ -92,6 +92,7 @@ internal partial class StateContext(
     public async Task<Message> SendDocument(FileDataBase documentData, string? caption, bool disableNotification, CancellationToken cancellationToken)
     {
         ChatIdValidOrThrow();
+        UploadSizeValidOrThrow([documentData]);
 
         await using var fileStream = mgr.GetStream(documentData.Bytes);
 
@@ -116,6 +117,7 @@ internal partial class StateContext(
     public async Task<Message> SendPhoto(FileDataBase documentData, string? caption, bool disableNotification, CancellationToken cancellationToken)
     {
         ChatIdValidOrThrow();
+        UploadSizeValidOrThrow([documentData]);
 
         await using var fileStream = mgr.GetStream(documentData.Bytes);
 

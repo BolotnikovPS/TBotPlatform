@@ -48,7 +48,7 @@ public class ExtensionsPaginationTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.Values, Is.EqualTo(new[] { "a" }));
+            Assert.That(result.Values, Is.EqualTo(["a"]));
             Assert.That(result.IsNext, Is.True);
             Assert.That(result.IsPrevious, Is.False);
         }
@@ -61,7 +61,7 @@ public class ExtensionsPaginationTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.Values, Is.EqualTo(new[] { "c" }));
+            Assert.That(result.Values, Is.EqualTo(["c"]));
             Assert.That(result.IsNext, Is.False);
             Assert.That(result.IsPrevious, Is.True);
         }

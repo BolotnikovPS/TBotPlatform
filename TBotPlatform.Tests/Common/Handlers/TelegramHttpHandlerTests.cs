@@ -37,7 +37,25 @@ public class TelegramHttpHandlerTests
             Assert.That(stub.LastRequest, Is.Not.Null);
             Assert.That(stub.LastRequest!.Headers.Contains(DefaultHeadersConstant.ContextOperation), Is.False);
             Assert.That(logger.Entries.Any(x => x.Message.Contains(operationGuid.ToString())), Is.True);
-            Assert.That(logger.Entries.Any(x => x.Message.Contains(RequestUriValue)), Is.True);
+            Assert.That(logger.Entries.Any(x => x.Message.Contains("https://api.telegram.org/bot1:***/getMe")), Is.True);
+        }
+    }
+
+    [Test]
+    public async Task SendAsync_LogsMaskedBotToken_WhenTokenContainsColon()
+    {
+        var logger = new CollectingLogger<TelegramHttpHandler>();
+        var stub = new StubHttpMessageHandler((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)));
+
+        using var client = CreateClient(logger, stub, CreateBotSetting());
+        using var request = CreateRequest(HttpMethod.Get);
+
+        await client.SendAsync(request);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(logger.Entries.Any(x => x.Message.Contains("1:token")), Is.False);
+            Assert.That(logger.Entries.Any(x => x.Message.Contains("1:***")), Is.True);
         }
     }
 

@@ -42,11 +42,18 @@ public class TBotSetting
     /// Base URL of the local Bot API Server (for example, http://localhost:8081).
     /// If specified, the client works with a local server instead of https://api.telegram.org
     /// </summary>
+    /// <remarks>
+    /// Legacy fallback kept for compatibility. The canonical way to point the client at the
+    /// tg-ws-proxy service is <see cref="TBotSettingProxy.Url"/> on <see cref="Proxy"/>; this
+    /// property is used only while <c>Proxy.Url</c> is empty.
+    /// </remarks>
     [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
     public string? BaseUrl { get; init; }
 
     /// <summary>
-    /// SOCKS5 proxy settings. If specified, all Telegram API traffic is routed through the proxy.
+    /// The local Bot API gateway (for example tg-ws-proxy): its address (<see cref="TBotSettingProxy.Url"/>)
+    /// and the api_id/api_hash required only for the first login of the bot, when the gateway creates
+    /// the bot's auth_key.
     /// </summary>
     [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
     public TBotSettingProxy? Proxy { get; init; }
@@ -71,8 +78,14 @@ public class TBotSetting
     public int? RetryThreshold { get; init; }
 
     /// <summary>
-    /// HTTP request timeout to Telegram. For long polling, this same value is used as the GetUpdates request hold time.
-    /// If not specified, the default value of HttpClient (100 seconds) is used
+    /// HTTP request timeout to Telegram. When a local Bot API gateway is configured
+    /// (<see cref="Proxy"/>.<see cref="TBotSettingProxy.Url"/>, or the legacy <see cref="BaseUrl"/>),
+    /// this value is the long-poll hold time: it is sent as <c>getUpdates.timeout</c> clamped into
+    /// the gateway range [1..60] seconds (REQ-TB-06/23), the HTTP timeout keeps a small margin above
+    /// it so a long-poll is never cancelled at the wire boundary, and when the value is not specified
+    /// the recommended 30 seconds are used.
+    /// Without a gateway the value is applied verbatim as the HTTP timeout; if not specified, the
+    /// default value of HttpClient (100 seconds) is used.
     /// </summary>
     [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
     public TimeSpan? RequestTimeout { get; init; }

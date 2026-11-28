@@ -60,9 +60,9 @@ See the [samples](samples/TBotPlatform.Samples.EchoBot) folder for a complete ru
 
 | Property | Description |
 | --- | --- |
-| `BaseUrl` | Base URL of a local Bot API server. |
-| `Proxy` | SOCKS5 proxy settings (`TBotSettingProxy`): host, port and optional credentials. |
-| `UseTestEnvironment` | Use the Telegram test environment. |
+| `BaseUrl` | Legacy base URL of a local Bot API server; used only while `Proxy.Url` is empty. |
+| `Proxy` | The local Bot API gateway (`TBotSettingProxy`): `Url`, `ApiId` / `ApiHash` from [my.telegram.org](https://my.telegram.org) sent as `X-Telegram-Api-Id` / `X-Telegram-Api-Hash` (required only for the first login), and the optional `WebApiToken` — the gateway's own bearer token (`webApiToken`), sent as `Authorization: Bearer …`. |
+| `UseTestEnvironment` | Use the Telegram test environment. **Not compatible with a local gateway** (`Proxy.Url` / legacy `BaseUrl`): that combination throws `InvalidOperationException`, because the gateway does not support the `/test` URL suffix (REQ-TB-04). |
 | `RetryCount` / `RetryThreshold` | Built-in retry count and the `Retry-After` threshold of `TelegramBotClient`. |
 | `RequestTimeout` | Per-request timeout of the underlying `HttpClient`. |
 | `ParseMode` | Parse mode used for outgoing messages (`Html` by default). |
@@ -71,15 +71,38 @@ See the [samples](samples/TBotPlatform.Samples.EchoBot) folder for a complete ru
 
 Updates are received through `TelegramBotClientExtensions.ReceiveAsync` with `ReceiverOptions`; polling errors and per-update errors are reported through `IUpdateHandler` (`TelegramUpdateHandler`) with typed `ApiRequestException` handling.
 
-## SOCKS5 proxy
+## Local Bot API server
 
-Set `TBotSetting.Proxy` to route every Telegram API request of a bot through a SOCKS5 proxy. This includes long polling, media downloads and webhook registration. The proxy is transparent to the rest of the pipeline: Polly retries, `Retry-After` handling, request rate limiting and caching behave exactly as without a proxy.
+Set `TBotSetting.Proxy.Url` to route every request to a self-hosted Bot API gateway (for example `tg-ws-proxy`). Methods go to the gateway's own endpoint `{Url}/bot{token}/{method}` and file downloads to `{Url}/file/bot{token}/{file_path}` instead of `https://api.telegram.org`:
 
-Implementation notes:
+```csharp
+.AddBot(new TBotSetting
+{
+    BotName = "echo",
+    Token   = "<botId>:<secret>",              // the full token, not only the secret part
+    Proxy   = new TBotSettingProxy
+    {
+        Url         = "http://localhost:8081",     // the gateway service address
+        ApiId       = apiId,                       // api_id from my.telegram.org
+        ApiHash     = apiHash,                     // api_hash from my.telegram.org
+        WebApiToken = webApiToken,                 // optional gateway bearer token (webApiToken)
+    },
+})
+```
 
-- Built on a minimal, dependency-free RFC 1928 client wired through `SocketsHttpHandler.ConnectCallback`, so the .NET `WebProxy` limitation (HTTP/CONNECT only) does not apply.
-- Supports IPv4, IPv6 and domain destinations; for domains the DNS resolution is delegated to the proxy.
-- Supports the no-auth and username/password (RFC 1929) authentication methods.
+`Proxy.ApiId` and `Proxy.ApiHash` are required only for the first login, when the server creates the bot's `auth_key`. The headers are attached to every request and are harmless once the session exists.
+
+`Proxy.WebApiToken` mirrors the gateway's own `webApiToken` setting (see the gateway's `docs/web-api.md`). When set, every request to the gateway carries `Authorization: Bearer {token}` — method calls and file downloads alike, because the header lives on the default request headers. It is only attached while a gateway address is configured, so the token never reaches `https://api.telegram.org`.
+
+Behaviour you should know:
+
+- A `401 login required` response is retried exactly once, so a revoked or expired session re-logs in transparently. Without `Proxy.ApiId`/`Proxy.ApiHash` a re-login is impossible and the error is surfaced as-is.
+- A local Bot API server answers HTTP `200` even for Bot API errors (`{ok:false,error_code,description}`). The status is realigned with `error_code`, so `401`, `413`, `429` and `501` reach you as a typed `ApiRequestException` carrying the server's `error_code` and `description` instead of a generic deserialization error. `429` is retried by `TelegramBotClient` itself (`RetryCount`/`RetryThreshold`), which is why Polly deliberately ignores it.
+- The bot token is masked in log output (`bot<id>:***`).
+- Limits of the reference server: `30` requests per second per bot (`429`) and `20 MiB` per upload (`413`). The default client limiter allows 29 requests per `1000` ms window per bot, just under that ceiling (`HttpPolicy.TelegramRequestMilliSecondInterval`).
+- Files are downloaded in two steps (`getFile`, then `GET /file/bot{token}/{file_path}`); `DownloadFileData` reports why a download failed — `413` (file larger than the server cache), `404` (evicted `file_path`) or `502` (CDN-hosted file).
+- Methods the server does not implement answer `501` (`method '...' is not implemented`). Only long polling (`getUpdates`) is supported: `setWebhook` is not implemented, so use polling mode with a local server.
+- `UseTestEnvironment = true` is rejected (`InvalidOperationException`) when a gateway address is configured — the `/test` suffix is not supported by the gateway (REQ-TB-04).
 
 ## Concepts
 

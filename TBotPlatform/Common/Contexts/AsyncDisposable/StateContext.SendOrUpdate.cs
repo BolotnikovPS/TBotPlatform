@@ -118,6 +118,8 @@ internal partial class StateContext
 
         if (photoData.IsNotNull())
         {
+            UploadSizeValidOrThrow([photoData!]);
+
             // If the request came from a button of a message with a photo, the media is updated in place:
             // the message is neither deleted nor re-sent, so its position in the chat history is preserved
             if (ChatUpdate.IsNotNull() && ChatUpdate!.CallbackQuery.WithPhoto())

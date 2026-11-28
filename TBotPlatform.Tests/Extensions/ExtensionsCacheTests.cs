@@ -32,8 +32,8 @@ public class ExtensionsCacheTests
     {
         var value = new TestCacheValue { Key = "single-1", Value = "hello" };
 
-        var setResult = await FusionCache.SetValue(value);
-        var getResult = await FusionCache.GetValue<TestCacheValue>(value.Key);
+        var setResult = await FusionCache.SetValue(value, CancellationToken.None);
+        var getResult = await FusionCache.GetValue<TestCacheValue>(value.Key, CancellationToken.None);
 
         using (Assert.EnterMultipleScope())
         {
@@ -48,8 +48,8 @@ public class ExtensionsCacheTests
     {
         var value = new TestCacheValue { Key = "single-2", Value = "with-expiry" };
 
-        var setResult = await FusionCache.SetValue(value, TimeSpan.FromMinutes(1));
-        var getResult = await FusionCache.GetValue<TestCacheValue>(value.Key);
+        var setResult = await FusionCache.SetValue(value, TimeSpan.FromMinutes(1), CancellationToken.None);
+        var getResult = await FusionCache.GetValue<TestCacheValue>(value.Key, CancellationToken.None);
 
         using (Assert.EnterMultipleScope())
         {
@@ -61,7 +61,7 @@ public class ExtensionsCacheTests
     [Test]
     public async Task GetValue_WhenKeyIsMissing_ReturnsNotFoundFailure()
     {
-        var result = await FusionCache.GetValue<TestCacheValue>("missing-key");
+        var result = await FusionCache.GetValue<TestCacheValue>("missing-key", CancellationToken.None);
 
         using (Assert.EnterMultipleScope())
         {
@@ -75,10 +75,10 @@ public class ExtensionsCacheTests
     public async Task RemoveValue_ThenGetValue_ReturnsNotFound()
     {
         var value = new TestCacheValue { Key = "single-3", Value = "to-remove" };
-        await FusionCache.SetValue(value);
+        await FusionCache.SetValue(value, CancellationToken.None);
 
-        var removeResult = await FusionCache.RemoveValue(value.Key);
-        var getResult = await FusionCache.GetValue<TestCacheValue>(value.Key);
+        var removeResult = await FusionCache.RemoveValue(value.Key, CancellationToken.None);
+        var getResult = await FusionCache.GetValue<TestCacheValue>(value.Key, CancellationToken.None);
 
         using (Assert.EnterMultipleScope())
         {
@@ -90,7 +90,7 @@ public class ExtensionsCacheTests
     [Test]
     public async Task KeyExists_WhenMissingKey_ReturnsFalse()
     {
-        var result = await FusionCache.KeyExists("missing-key-exists");
+        var result = await FusionCache.KeyExists("missing-key-exists", CancellationToken.None);
 
         using (Assert.EnterMultipleScope())
         {
@@ -103,9 +103,9 @@ public class ExtensionsCacheTests
     public async Task KeyExists_AfterSetValue_ReturnsTrue()
     {
         var value = new TestCacheValue { Key = "single-4", Value = "exists" };
-        await FusionCache.SetValue(value);
+        await FusionCache.SetValue(value, CancellationToken.None);
 
-        var result = await FusionCache.KeyExists(value.Key);
+        var result = await FusionCache.KeyExists(value.Key, CancellationToken.None);
 
         using (Assert.EnterMultipleScope())
         {
@@ -119,8 +119,8 @@ public class ExtensionsCacheTests
     {
         var value = new TestCacheValue { Key = "item-1", Value = "in-collection" };
 
-        var addResult = await FusionCache.AddValueToCollection("users", value);
-        var getResult = await FusionCache.GetValueFromCollection<TestCacheValue>("users", value.Key);
+        var addResult = await FusionCache.AddValueToCollection("users", value, CancellationToken.None);
+        var getResult = await FusionCache.GetValueFromCollection<TestCacheValue>("users", value.Key, CancellationToken.None);
 
         using (Assert.EnterMultipleScope())
         {
@@ -133,7 +133,7 @@ public class ExtensionsCacheTests
     [Test]
     public async Task GetValueFromCollection_WhenItemIsMissing_ReturnsNotFoundFailure()
     {
-        var result = await FusionCache.GetValueFromCollection<TestCacheValue>("users", "absent");
+        var result = await FusionCache.GetValueFromCollection<TestCacheValue>("users", "absent", CancellationToken.None);
 
         using (Assert.EnterMultipleScope())
         {
@@ -147,12 +147,12 @@ public class ExtensionsCacheTests
     {
         var first = new TestCacheValue { Key = "item-2", Value = "first" };
         var second = new TestCacheValue { Key = "item-3", Value = "second" };
-        await FusionCache.AddValueToCollection("users", first);
-        await FusionCache.AddValueToCollection("users", second);
+        await FusionCache.AddValueToCollection("users", first, CancellationToken.None);
+        await FusionCache.AddValueToCollection("users", second, CancellationToken.None);
 
-        var removeResult = await FusionCache.RemoveValueFromCollection("users", first.Key);
-        var removed = await FusionCache.GetValueFromCollection<TestCacheValue>("users", first.Key);
-        var kept = await FusionCache.GetValueFromCollection<TestCacheValue>("users", second.Key);
+        var removeResult = await FusionCache.RemoveValueFromCollection("users", first.Key, CancellationToken.None);
+        var removed = await FusionCache.GetValueFromCollection<TestCacheValue>("users", first.Key, CancellationToken.None);
+        var kept = await FusionCache.GetValueFromCollection<TestCacheValue>("users", second.Key, CancellationToken.None);
 
         using (Assert.EnterMultipleScope())
         {
@@ -168,12 +168,12 @@ public class ExtensionsCacheTests
     {
         var first = new TestCacheValue { Key = "item-4", Value = "first" };
         var second = new TestCacheValue { Key = "item-5", Value = "second" };
-        await FusionCache.AddValueToCollection("chats", first);
-        await FusionCache.AddValueToCollection("chats", second);
+        await FusionCache.AddValueToCollection("chats", first, CancellationToken.None);
+        await FusionCache.AddValueToCollection("chats", second, CancellationToken.None);
 
-        var removeResult = await FusionCache.RemoveCollection("chats");
-        var afterFirst = await FusionCache.GetValueFromCollection<TestCacheValue>("chats", first.Key);
-        var afterSecond = await FusionCache.GetValueFromCollection<TestCacheValue>("chats", second.Key);
+        var removeResult = await FusionCache.RemoveCollection("chats", CancellationToken.None);
+        var afterFirst = await FusionCache.GetValueFromCollection<TestCacheValue>("chats", first.Key, CancellationToken.None);
+        var afterSecond = await FusionCache.GetValueFromCollection<TestCacheValue>("chats", second.Key, CancellationToken.None);
 
         using (Assert.EnterMultipleScope())
         {
@@ -186,11 +186,11 @@ public class ExtensionsCacheTests
     [Test]
     public async Task Collections_WithSameItemKey_AreIsolated()
     {
-        await FusionCache.AddValueToCollection("first-collection", new TestCacheValue { Key = "shared", Value = "one" });
-        await FusionCache.AddValueToCollection("second-collection", new TestCacheValue { Key = "shared", Value = "two" });
+        await FusionCache.AddValueToCollection("first-collection", new TestCacheValue { Key = "shared", Value = "one" }, CancellationToken.None);
+        await FusionCache.AddValueToCollection("second-collection", new TestCacheValue { Key = "shared", Value = "two" }, CancellationToken.None);
 
-        var fromFirst = await FusionCache.GetValueFromCollection<TestCacheValue>("first-collection", "shared");
-        var fromSecond = await FusionCache.GetValueFromCollection<TestCacheValue>("second-collection", "shared");
+        var fromFirst = await FusionCache.GetValueFromCollection<TestCacheValue>("first-collection", "shared", CancellationToken.None);
+        var fromSecond = await FusionCache.GetValueFromCollection<TestCacheValue>("second-collection", "shared", CancellationToken.None);
 
         using (Assert.EnterMultipleScope())
         {

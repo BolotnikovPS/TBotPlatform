@@ -20,7 +20,7 @@ if (string.IsNullOrWhiteSpace(token))
 var builder = Host.CreateApplicationBuilder(args);
 var assembly = Assembly.GetExecutingAssembly();
 
-string? Normalize(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;
+static string? Normalize(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;
 
 var platform = builder.Services
    .AddBotPlatform()
@@ -67,7 +67,7 @@ if (!string.IsNullOrWhiteSpace(redisConnection))
        .AddRedisFusionCache(redisConnection)
        .AddPrefix("echo")
        .AddHealthName("redis")
-       .AddHealthTags(new[] { "cache", "redis" })
+       .AddHealthTags(["cache", "redis"])
        .Build();
 }
 else
